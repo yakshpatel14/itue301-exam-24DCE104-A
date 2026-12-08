@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import ParcelCard from '../components/ParcelCard';
 import { useAuth } from '../context/AuthContext';
 import { API_BASE_URL } from '../api';
@@ -109,14 +109,45 @@ export default function MyParcelsPage() {
       ? parcels
       : parcels.filter((parcel) => parcel.status === statusFilter);
 
+  const activeCount = parcels.filter((p) =>
+    ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)
+  ).length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+
   return (
     <section className="page-container">
-      <div className="toolbar">
-        <div className="page-header" style={{ marginBottom: 0 }}>
+      <div className="hero-banner">
+        <div className="hero-banner-content">
+          <span className="hero-eyebrow">Customer Shipments</span>
           <h1>My Parcels</h1>
-          <p className="muted-text">
-            Track active deliveries and cancel bookings before dispatch.
+          <p>
+            Track active deliveries across every milestone and cancel bookings before dispatch.
           </p>
+        </div>
+        <div className="hero-banner-actions">
+          <div className="hero-metrics">
+            <div className="hero-metric-chip">
+              <span>Total</span>
+              <strong>{parcels.length}</strong>
+            </div>
+            <div className="hero-metric-chip">
+              <span>Active</span>
+              <strong>{activeCount}</strong>
+            </div>
+            <div className="hero-metric-chip">
+              <span>Delivered</span>
+              <strong>{deliveredCount}</strong>
+            </div>
+          </div>
+          <Link to="/book" className="btn btn-light">
+            + Book New Parcel
+          </Link>
+        </div>
+      </div>
+
+      <div className="toolbar">
+        <div className="muted-text" style={{ fontWeight: 600 }}>
+          Showing {filteredParcels.length} of {parcels.length} parcel{parcels.length === 1 ? '' : 's'}
         </div>
 
         <div className="filter-control">
@@ -145,6 +176,11 @@ export default function MyParcelsPage() {
 
       {!loading && !error && filteredParcels.length === 0 && (
         <div className="card empty-state">
+          <img
+            src="/images/parcel-box.svg"
+            alt="No parcels"
+            className="empty-illustration"
+          />
           <p>
             {parcels.length === 0
               ? 'You have not booked any parcels yet.'

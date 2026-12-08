@@ -40,18 +40,29 @@ export default function ParcelCard({
   return (
     <article className="parcel-card">
       <div className="parcel-card-header">
-        <div>
-          <span className="tracking-label">Tracking ID</span>
-          <h3 className="tracking-id">{trackingId}</h3>
-        </div>
+        <div className="parcel-card-top-row">
+          <div className="tracking-row">
+            <span className="parcel-mini-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                <path d="m3.3 7 8.7 5 8.7-5" />
+                <path d="M12 22V12" />
+              </svg>
+            </span>
+            <div>
+              <span className="tracking-label">Tracking ID</span>
+              <h3 className="tracking-id">{trackingId}</h3>
+            </div>
+          </div>
 
-        <div className="badge-group">
-          {serviceType === 'express' && (
-            <span className="express-tag">EXPRESS</span>
-          )}
-          <span className="status-pill" style={badgeStyle}>
-            {status}
-          </span>
+          <div className="badge-group">
+            {serviceType === 'express' && (
+              <span className="express-tag">EXPRESS</span>
+            )}
+            <span className="status-pill" style={badgeStyle}>
+              {status}
+            </span>
+          </div>
         </div>
       </div>
 

@@ -36,7 +36,7 @@ cd backend
 node server.js
 ```
 
-(`npm run seed` seeds 4 hubs — including 1 non-operational hub — and a sample delivery agent account: `agent@swiftparcel.in` / `Agent@123`.)
+(`npm run seed` seeds 4 hubs — including 1 non-operational hub — along with sample accounts: Delivery Agent `agent@swiftparcel.in` / `Agent@123` and Admin `admin@swiftparcel.in` / `Admin@123`.)
 
 Required environment variables (`/backend/.env`):
 - `PORT=5000`
@@ -65,12 +65,12 @@ npm run build
 
 ## Task 2: Lazy Loading Bundle Size Comparison
 
-| Build Stage | Main JS Bundle (`index-*.js`) | Gzip Size | Lazy Chunk (`AgentPanel-*.js`) |
+| Build Stage | Main JS Bundle (`index-*.js`) | Gzip Size | Lazy Chunks |
 | --- | --- | --- | --- |
 | Before `React.lazy` (Task 1 static import) | `268.82 kB` (`index-DpAjJm0i.js`) | `85.01 kB` | None (bundled in main chunk) |
-| After `React.lazy` + API Integration (Task 2) | `273.66 kB` (`index-DDrXjUzT.js`) | `86.50 kB` | `0.90 kB` (`AgentPanel-B3nlqgNH.js`, gzip `0.42 kB`) |
+| After `React.lazy` + Full Role Panels | `278.83 kB` (`index-Bqbdq2lB.js`) | `87.78 kB` | `AgentPanel-C-NHf0Xo.js` (`8.99 kB`, gzip `2.80 kB`), `AdminPanel-BNcpA3F-.js` (`5.75 kB`, gzip `1.75 kB`) |
 
-> Extracting `AgentPanel` with `React.lazy` + `Suspense` moves it into a separate `AgentPanel-B3nlqgNH.js` (`0.90 kB`) chunk that is downloaded only when an authenticated `agent` visits `/agent`. The main bundle difference between Task 1 and Task 2 also reflects the added `fetch` API integration in `LoginPage`, `BookParcelPage`, and `MyParcelsPage` plus Vite's dynamic module preload helper.
+> Extracting `AgentPanel` (and `AdminPanel`) with `React.lazy` + `Suspense` splits role-restricted operations tools into separate chunks that download on demand only when an authorized `agent` or `admin` opens `/agent` or `/admin`.
 
 ---
 
