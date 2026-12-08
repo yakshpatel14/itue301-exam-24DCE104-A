@@ -72,6 +72,23 @@ router.post('/', authGuard, authorize('customer'), validateParcel, async (req, r
   }
 });
 
+// GET /api/v1/parcels (Agent only - list all parcels for operations panel)
+router.get('/', authGuard, authorize('agent'), async (req, res, next) => {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email phone');
+
+    return res.status(200).json({
+      success: true,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 // GET /api/v1/parcels/my (Customer only)
 router.get('/my', authGuard, authorize('customer'), async (req, res, next) => {
   try {
@@ -157,6 +174,10 @@ router.patch('/:id/status', authGuard, authorize('agent'), async (req, res, next
 
     parcel.status = FLOW[currentIndex + 1];
     await parcel.save();
+    await parcel.populate([
+      { path: 'originHubId', select: 'name city' },
+      { path: 'customerId', select: 'name email phone' },
+    ]);
 
     return res.status(200).json({
       success: true,
