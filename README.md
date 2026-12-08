@@ -25,8 +25,11 @@
 cd backend
 cp .env.example .env
 npm install
+npm run seed
 npm start
 ```
+
+(`npm run seed` seeds 4 hubs — including 1 non-operational hub — and a sample delivery agent account.)
 
 You can also start the backend directly with:
 
