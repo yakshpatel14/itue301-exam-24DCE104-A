@@ -1,67 +1,163 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import ParcelCard from '../components/ParcelCard';
+import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from '../api';
 
-const INITIAL_SAMPLE_PARCELS = [
-  {
-    _id: '1',
-    trackingId: 'SP104921',
-    destinationCity: 'Surat',
-    weightKg: 2,
-    serviceType: 'express',
-    status: 'booked',
-    charge: 135,
-  },
-  {
-    _id: '2',
-    trackingId: 'SP104810',
-    destinationCity: 'Vadodara',
-    weightKg: 3.5,
-    serviceType: 'standard',
-    status: 'in-transit',
-    charge: 120,
-  },
-  {
-    _id: '3',
-    trackingId: 'SP104702',
-    destinationCity: 'Rajkot',
-    weightKg: 1.5,
-    serviceType: 'express',
-    status: 'delivered',
-    charge: 120,
-  },
+const STATUS_OPTIONS = [
+  'All',
+  'booked',
+  'in-transit',
+  'out-for-delivery',
+  'delivered',
+  'cancelled',
 ];
 
 export default function MyParcelsPage() {
-  const [parcels, setParcels] = useState(INITIAL_SAMPLE_PARCELS);
+  const [parcels, setParcels] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [statusFilter, setStatusFilter] = useState('All');
 
-  const handleCancel = (trackingId) => {
-    setParcels((prev) =>
-      prev.map((parcel) =>
-        parcel.trackingId === trackingId
-          ? { ...parcel, status: 'cancelled' }
-          : parcel
-      )
-    );
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let ignore = false;
+
+    async function loadParcels() {
+      setLoading(true);
+      setError('');
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/parcels/my`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (response.status === 401) {
+          logout();
+          navigate('/', { replace: true });
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error('Request failed');
+        }
+
+        const data = await response.json();
+        if (!ignore) {
+          setParcels(data.parcels || []);
+        }
+      } catch {
+        if (!ignore) {
+          setError('Unable to load your parcels. Please try again.');
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadParcels();
+    return () => {
+      ignore = true;
+    };
+  }, [token, logout, navigate]);
+
+  const handleCancel = async (trackingId) => {
+    const target = parcels.find((parcel) => parcel.trackingId === trackingId);
+    if (!target) return;
+
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/parcels/${target._id}/cancel`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data.message || 'Failed to cancel parcel.');
+        return;
+      }
+
+      const updatedParcel = data.parcel;
+      setParcels((prev) =>
+        prev.map((parcel) =>
+          parcel._id === updatedParcel._id ? updatedParcel : parcel
+        )
+      );
+    } catch {
+      setError('Unable to cancel parcel right now. Please try again.');
+    }
   };
+
+  // Client-side filtering derived at render time; full array stays in state
+  const filteredParcels =
+    statusFilter === 'All'
+      ? parcels
+      : parcels.filter((parcel) => parcel.status === statusFilter);
 
   return (
     <section className="page-container">
-      <div className="page-header">
-        <h1>My Parcels</h1>
-        <p className="muted-text">
-          Track active deliveries and cancel bookings before dispatch.
-        </p>
+      <div className="toolbar">
+        <div className="page-header" style={{ marginBottom: 0 }}>
+          <h1>My Parcels</h1>
+          <p className="muted-text">
+            Track active deliveries and cancel bookings before dispatch.
+          </p>
+        </div>
+
+        <div className="filter-control">
+          <label htmlFor="statusFilter">Filter by status:</label>
+          <select
+            id="statusFilter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            {STATUS_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
-      {parcels.length === 0 ? (
+      {loading && (
         <div className="card empty-state">
-          <p>You have not booked any parcels yet.</p>
+          <p>Loading your parcels...</p>
         </div>
-      ) : (
+      )}
+
+      {!loading && error && <div className="alert alert-error">{error}</div>}
+
+      {!loading && !error && filteredParcels.length === 0 && (
+        <div className="card empty-state">
+          <p>
+            {parcels.length === 0
+              ? 'You have not booked any parcels yet.'
+              : `No parcels match the "${statusFilter}" status filter.`}
+          </p>
+        </div>
+      )}
+
+      {!loading && !error && filteredParcels.length > 0 && (
         <div className="parcels-grid">
-          {parcels.map((parcel) => (
+          {filteredParcels.map((parcel) => (
             <ParcelCard
-              key={parcel.trackingId}
+              key={parcel._id || parcel.trackingId}
               trackingId={parcel.trackingId}
               destinationCity={parcel.destinationCity}
               weightKg={parcel.weightKg}
