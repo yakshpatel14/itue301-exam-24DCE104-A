@@ -12,11 +12,14 @@ const authRoutes = require('./routes/authRoutes');
 const hubRoutes = require('./routes/hubRoutes');
 const parcelRoutes = require('./routes/parcelRoutes');
 
+// Register event listeners once at server startup
+require('./listeners/notificationListener');
+
 const app = express();
 
 // Middleware pipeline: requestLogger -> cors -> json parser -> routers -> 404 -> error handler
 app.use(requestLogger);
-app.use(cors());
+app.use(cors({ exposedHeaders: ['X-Cache'] }));
 app.use(express.json());
 
 app.use('/api/v1/auth', authRoutes);
